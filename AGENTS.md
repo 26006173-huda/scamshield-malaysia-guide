@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Scam checker
+- Scam detection is rule-based in src/lib/scam-rules.ts (client-side, no backend) — keeps pasted messages private on the user's device.
+- Scan history lives in localStorage (last 10) — no accounts needed.
