@@ -485,7 +485,6 @@ import { Textarea } from "@/components/ui/textarea";
 import type { RiskLevel, ScanResult } from "@/lib/scam-rules";
 import { addScan, readHistory, writeHistory } from "@/lib/scan-history";
 
-export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SemakScam — Check suspicious messages" },
