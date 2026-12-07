@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Scam checker
-- New scans run locally in src/lib/scam-rules.ts, parsing the verbatim uploaded src/lib/rules.txt; preserve regex alternatives and translate Java's leading (?i) to the JS i flag so no external API is required.
+- New scans use the browser-only request in src/lib/scam-api.ts: POST a verbatim form-encoded message to the Java backend and validate its score, verdict, and reasons; never fall back to local scoring, so the displayed result remains authoritative.
 - Scan history uses src/lib/scan-history.ts and localStorage (last 10), preserving valid older entries and tolerating disabled/corrupt storage so no accounts are needed.
 - Keep the supplied external Java backend source and origin-policy test under backend/ as deployment handoff files, not part of the TanStack server; the owner must deploy them to change the external service.
-- Match the uploaded LengthRule.java eligibility separately from regex tests: the LENGTH bonus applies only to nonblank messages under 60 UTF-16 code units with an existing non-LENGTH match.
+- Retained local rule utilities are reference-only: preserve the uploaded regexes and LengthRule.java eligibility for their tests, but do not invoke them for new scans because the Java backend owns scoring.

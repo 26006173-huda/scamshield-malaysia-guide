@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, ShieldAlert, Loader2, History, Trash2, ExternalLink, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, type RiskLevel, type ScanResult } from "@/lib/scam-rules";
+import type { RiskLevel, ScanResult } from "@/lib/scam-rules";
+import { checkMessage } from "@/lib/scam-api";
 import { addScan, readHistory, writeHistory } from "@/lib/scan-history";
 
 export const Route = createFileRoute("/")({
@@ -68,9 +69,7 @@ function Index() {
     setResult(null);
     setError(null);
     try {
-      // Yield so the checking indicator is painted before local analysis.
-      await new Promise<void>((resolve) => setTimeout(resolve, 150));
-      const r: ScanResult = { ...analyze(text), id: crypto.randomUUID(), at: Date.now() };
+      const r: ScanResult = { ...await checkMessage(text), id: crypto.randomUUID(), at: Date.now() };
       setResult(r);
       save(addScan(history, r));
     } catch (cause) {
@@ -100,7 +99,7 @@ function Index() {
               placeholder="e.g. URGENT: Your bank account will be suspended. Verify at bit.ly/xyz and send the OTP..."
               className="mt-3 min-h-48 text-base" />
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">Checked on your device. Your messages stay here.</span>
+              <span className="text-xs text-muted-foreground">Messages are sent to the Java backend and may be saved there. Avoid personal or sensitive details.</span>
               <Button size="lg" onClick={check} disabled={loading || !text.trim()}>
                 {loading ? <><Loader2 className="animate-spin" /> Checking…</> : "Check Message"}
               </Button>
