@@ -1,28 +1,42 @@
+import rulesText from "./rules.txt?raw";
+
 export type RiskLevel = "Low" | "Medium" | "High";
+export const MAX_MESSAGE_LENGTH = 5000;
+// Matches LengthRule.java: fewer than 60 characters, with an existing warning sign.
+export const SHORT_MESSAGE_LENGTH = 60;
 
 export interface ScamRule {
   id: string;
   label: string;
   weight: number;
   why: string;
+  type: "KEYWORD" | "LINK" | "LENGTH";
   test: (text: string) => boolean;
 }
 
-const has = (re: RegExp) => (t: string) => re.test(t);
+export function parseRules(source: string): ScamRule[] {
+  return source.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith("#")).map((line, index) => {
+    // Regex alternatives contain pipes: only the first two and last pipe delimit fields.
+    const first = line.indexOf("|");
+    const second = line.indexOf("|", first + 1);
+    const last = line.lastIndexOf("|");
+    const weight = Number(line.slice(0, first));
+    const type = line.slice(first + 1, second);
+    const pattern = line.slice(second + 1, last);
+    const why = line.slice(last + 1);
+    if (first < 1 || second <= first || last <= second || !Number.isFinite(weight) || weight < 0 ||
+        (type !== "KEYWORD" && type !== "LINK" && type !== "LENGTH")) throw new Error(`Invalid scam rule ${index + 1}.`);
+    // Translate Java's leading case-insensitive flag to JavaScript's regex flag.
+    const insensitive = pattern.startsWith("(?i)");
+    const regex = new RegExp(insensitive ? pattern.slice(4) : pattern, insensitive ? "i" : "");
+    return {
+      id: `rule-${index + 1}`, label: type === "LENGTH" ? "Short-message bonus" : `Warning sign ${index + 1}`,
+      weight, why, type, test: (text: string) => regex.test(text),
+    };
+  });
+}
 
-export const RULES: ScamRule[] = [
-  { id: "urgency", label: "Urgency or pressure", weight: 15, why: "Scammers rush you so you act before thinking.", test: has(/\b(urgent|immediately|segera|within 24 ?h(ours)?|last chance|act now|expire[sd]?|final notice|hari ini)\b/i) },
-  { id: "link", label: "Contains a link", weight: 15, why: "Links in unexpected messages often lead to fake login pages.", test: has(/(https?:\/\/|www\.|\b[a-z0-9-]+\.(ly|xyz|top|click|link|info|site|online|shop)\b)/i) },
-  { id: "shortlink", label: "Shortened or odd link", weight: 15, why: "Short links hide the real destination.", test: has(/\b(bit\.ly|tinyurl|t\.co|cutt\.ly|shorturl|rb\.gy|is\.gd|wa\.me)\b/i) },
-  { id: "credentials", label: "Asks for password, PIN or OTP", weight: 25, why: "Banks and agencies never ask for your OTP, PIN or password.", test: has(/\b(otp|tac|pin|password|kata laluan|verification code|kod pengesahan|ic number|no\.? ?ic)\b/i) },
-  { id: "money", label: "Money, prize or refund offer", weight: 15, why: "Unexpected winnings or refunds are a classic lure.", test: has(/\b(won|winner|prize|hadiah|tahniah|congratulations|refund|bayaran balik|rm ?\d[\d,]*|cash ?back|bonus)\b/i) },
-  { id: "authority", label: "Impersonates an authority", weight: 20, why: "Pretending to be police, court, bank or LHDN creates fear.", test: has(/\b(pdrm|polis|police|court|mahkamah|lhdn|bank negara|bnm|kastam|customs|mcmc|warrant|waran|maybank|cimb|public bank|pos ?laju|j&t)\b/i) },
-  { id: "threat", label: "Threat of account block or arrest", weight: 20, why: "Threats are used to scare you into complying.", test: has(/\b(suspend(ed)?|blocked?|disekat|arrest|tangkap|legal action|tindakan undang|frozen|dibekukan|deactivat)/i) },
-  { id: "transfer", label: "Asks you to transfer money", weight: 25, why: "Requests to move money to a 'safe account' are a scam.", test: has(/\b(transfer|pindah(kan)?|bank in|deposit|safe account|akaun selamat|pay (a )?fee|yuran|crypto|usdt|bitcoin)\b/i) },
-  { id: "job", label: "Too-good job or investment", weight: 15, why: "Easy money from 'likes' tasks or guaranteed returns is fake.", test: has(/\b(part[- ]?time|kerja sambilan|earn rm|daily income|guaranteed (return|profit)|pulangan|investment|pelaburan|like (and|&) earn)\b/i) },
-  { id: "contact", label: "Moves you to WhatsApp/Telegram", weight: 10, why: "Scammers move chats to private apps to avoid detection.", test: has(/\b(whatsapp|telegram|wechat|add me|contact (me|agent))\b/i) },
-  { id: "parcel", label: "Fake parcel or delivery notice", weight: 10, why: "Fake delivery notices trick you into paying small 'fees'.", test: has(/\b(parcel|bungkusan|package|delivery failed|penghantaran|redeliver)\b/i) },
-];
+export const RULES = parseRules(rulesText);
 
 export interface ScanResult {
   id: string;
@@ -31,21 +45,31 @@ export interface ScanResult {
   level: RiskLevel;
   triggered: { id: string; label: string; why: string }[];
   at: number;
+  verdict?: string;
 }
 
 export function levelFor(score: number): RiskLevel {
-  if (score >= 50) return "High";
-  if (score >= 20) return "Medium";
+  if (score >= 60) return "High";
+  if (score >= 30) return "Medium";
   return "Low";
 }
 
 export function analyze(text: string): Omit<ScanResult, "id" | "at"> {
-  const triggered = RULES.filter((r) => r.test(text));
+  if (!text.trim()) throw new Error("Please enter a message to check.");
+  if (text.length > MAX_MESSAGE_LENGTH) throw new Error(`Messages must be ${MAX_MESSAGE_LENGTH} characters or fewer.`);
+  const triggered = RULES.filter((r) => r.type !== "LENGTH" && r.test(text));
+  if (triggered.length > 0 && text.length < SHORT_MESSAGE_LENGTH) {
+    triggered.push(...RULES.filter((r) => r.type === "LENGTH"));
+  }
   const score = Math.min(100, triggered.reduce((s, r) => s + r.weight, 0));
   return {
     text,
     score,
     level: levelFor(score),
+    verdict: score >= 60 ? "HIGH RISK — almost certainly a scam. Do not reply, click links, or send money."
+      : score >= 30 ? "SUSPICIOUS — likely a scam. Be very cautious."
+      : score >= 15 ? "CAUTION — some warning signs found."
+      : "LOW RISK — no strong scam signs detected. Stay alert anyway.",
     triggered: triggered.map(({ id, label, why }) => ({ id, label, why })),
   };
 }

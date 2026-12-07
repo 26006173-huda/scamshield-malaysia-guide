@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, ShieldAlert, Loader2, History, Trash2, ExternalLink, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { type RiskLevel } from "@/lib/scam-rules";
-import { checkMessage, type BackendScanResult } from "@/lib/scam-api";
+import { analyze, type RiskLevel, type ScanResult } from "@/lib/scam-rules";
+import { addScan, readHistory, writeHistory } from "@/lib/scan-history";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,8 +19,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const KEY = "scam-history";
 
 const levelStyle: Record<RiskLevel, string> = {
   Low: "bg-risk-low/15 text-risk-low border-risk-low/30",
@@ -49,20 +47,19 @@ const RESOURCES = [
 function Index() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<BackendScanResult | null>(null);
-  const [history, setHistory] = useState<BackendScanResult[]>([]);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [history, setHistory] = useState<ScanResult[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setHistory(JSON.parse(raw) as BackendScanResult[]);
+      setHistory(readHistory(localStorage));
     } catch { /* ignore */ }
   }, []);
 
-  const save = (h: BackendScanResult[]) => {
+  const save = (h: ScanResult[]) => {
     setHistory(h);
-    try { localStorage.setItem(KEY, JSON.stringify(h)); } catch { /* History is optional when storage is unavailable. */ }
+    try { writeHistory(localStorage, h); } catch { /* History is optional when storage is unavailable. */ }
   };
 
   const check = async () => {
@@ -71,9 +68,11 @@ function Index() {
     setResult(null);
     setError(null);
     try {
-      const r: BackendScanResult = { ...await checkMessage(text), id: crypto.randomUUID(), at: Date.now() };
+      // Yield so the checking indicator is painted before local analysis.
+      await new Promise<void>((resolve) => setTimeout(resolve, 150));
+      const r: ScanResult = { ...analyze(text), id: crypto.randomUUID(), at: Date.now() };
       setResult(r);
-      save([r, ...history].slice(0, 10));
+      save(addScan(history, r));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to check this message. Please try again.");
     } finally {
@@ -101,7 +100,7 @@ function Index() {
               placeholder="e.g. URGENT: Your bank account will be suspended. Verify at bit.ly/xyz and send the OTP..."
               className="mt-3 min-h-48 text-base" />
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">Messages are sent to the checker and saved there. Remove personal details first.</span>
+              <span className="text-xs text-muted-foreground">Checked on your device. Your messages stay here.</span>
               <Button size="lg" onClick={check} disabled={loading || !text.trim()}>
                 {loading ? <><Loader2 className="animate-spin" /> Checking…</> : "Check Message"}
               </Button>

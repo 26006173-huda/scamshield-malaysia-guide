@@ -1,4 +1,5 @@
-# Backend connection
-- [x] Configure the supplied backend URL and connect message submission, results, and errors.
-- [ ] Verify a successful scan in the browser — blocked until the owner deploys and restarts the corrected Java backend to enable cross-origin access.
-- [x] Add cross-origin access to the supplied ScamChecker.java and provide the corrected backend file.
+# Local scam checking
+- [x] Remove external API calls and use the uploaded rules directly in the app.
+- [x] Keep the last 10 scans locally, including existing valid history.
+- [x] Test rule scoring and verify scans, history, and no external requests in the browser.
+- [x] Read uploaded LengthRule.java and match its exact bonus eligibility: under 60 characters and already suspicious.

@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Scam checker
-- New scans use the browser-safe adapter in src/lib/scam-api.ts with VITE_API_BASE_URL; match the backend's form-encoded /check contract and risk bands so displayed results reflect its analysis, and never silently fall back to local rules.
-- Scan history lives in localStorage (last 10) — no accounts needed.
+- New scans run locally in src/lib/scam-rules.ts, parsing the verbatim uploaded src/lib/rules.txt; preserve regex alternatives and translate Java's leading (?i) to the JS i flag so no external API is required.
+- Scan history uses src/lib/scan-history.ts and localStorage (last 10), preserving valid older entries and tolerating disabled/corrupt storage so no accounts are needed.
 - Keep the supplied external Java backend source and origin-policy test under backend/ as deployment handoff files, not part of the TanStack server; the owner must deploy them to change the external service.
+- Match the uploaded LengthRule.java eligibility separately from regex tests: the LENGTH bonus applies only to nonblank messages under 60 UTF-16 code units with an existing non-LENGTH match.
