@@ -30,5 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Scam checker
-- Scam detection is rule-based in src/lib/scam-rules.ts (client-side, no backend) — keeps pasted messages private on the user's device.
+- New scans use the browser-safe adapter in src/lib/scam-api.ts with VITE_API_BASE_URL; match the backend's form-encoded /check contract and risk bands so displayed results reflect its analysis, and never silently fall back to local rules.
 - Scan history lives in localStorage (last 10) — no accounts needed.
+- Keep the supplied external Java backend source and origin-policy test under backend/ as deployment handoff files, not part of the TanStack server; the owner must deploy them to change the external service.

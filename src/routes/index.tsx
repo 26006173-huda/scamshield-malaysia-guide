@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, ShieldAlert, Loader2, History, Trash2, ExternalLink, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, type ScanResult, type RiskLevel } from "@/lib/scam-rules";
+import { type RiskLevel } from "@/lib/scam-rules";
+import { checkMessage, type BackendScanResult } from "@/lib/scam-api";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -48,31 +49,36 @@ const RESOURCES = [
 function Index() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
-  const [history, setHistory] = useState<ScanResult[]>([]);
+  const [result, setResult] = useState<BackendScanResult | null>(null);
+  const [history, setHistory] = useState<BackendScanResult[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setHistory(JSON.parse(raw) as ScanResult[]);
+      if (raw) setHistory(JSON.parse(raw) as BackendScanResult[]);
     } catch { /* ignore */ }
   }, []);
 
-  const save = (h: ScanResult[]) => {
+  const save = (h: BackendScanResult[]) => {
     setHistory(h);
-    localStorage.setItem(KEY, JSON.stringify(h));
+    try { localStorage.setItem(KEY, JSON.stringify(h)); } catch { /* History is optional when storage is unavailable. */ }
   };
 
-  const check = () => {
-    if (!text.trim()) return;
+  const check = async () => {
+    if (loading || !text.trim()) return;
     setLoading(true);
     setResult(null);
-    setTimeout(() => {
-      const r: ScanResult = { ...analyze(text), id: crypto.randomUUID(), at: Date.now() };
+    setError(null);
+    try {
+      const r: BackendScanResult = { ...await checkMessage(text), id: crypto.randomUUID(), at: Date.now() };
       setResult(r);
       save([r, ...history].slice(0, 10));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to check this message. Please try again.");
+    } finally {
       setLoading(false);
-    }, 900);
+    }
   };
 
   return (
@@ -95,12 +101,14 @@ function Index() {
               placeholder="e.g. URGENT: Your bank account will be suspended. Verify at bit.ly/xyz and send the OTP..."
               className="mt-3 min-h-48 text-base" />
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">Checked on your device. Nothing is sent anywhere.</span>
+              <span className="text-xs text-muted-foreground">Messages are sent to the checker and saved there. Remove personal details first.</span>
               <Button size="lg" onClick={check} disabled={loading || !text.trim()}>
                 {loading ? <><Loader2 className="animate-spin" /> Checking…</> : "Check Message"}
               </Button>
             </div>
           </section>
+
+          {error && <p role="alert" className="rounded-lg border border-risk-high/30 bg-risk-high/15 p-4 text-sm text-risk-high">{error}</p>}
 
           {loading && (
             <div className="flex items-center justify-center gap-3 rounded-2xl border bg-card p-10 text-muted-foreground">
@@ -122,6 +130,7 @@ function Index() {
                 <div className={`h-full ${result.level === "High" ? "bg-risk-high" : result.level === "Medium" ? "bg-risk-med" : "bg-risk-low"}`} style={{ width: `${Math.max(result.score, 4)}%` }} />
               </div>
 
+              {result.verdict && <p className="mt-4 text-sm font-medium">{result.verdict}</p>}
               <h3 className="mt-6 font-display font-semibold">Why it looks suspicious</h3>
               {result.triggered.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">No common scam signs found. Still stay careful if you don't know the sender.</p>
@@ -170,13 +179,13 @@ function Index() {
             <ul className="mt-3 space-y-2">
               {history.map((h) => (
                 <li key={h.id}>
-                  <button className="w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted" onClick={() => { setResult(h); setText(h.text); }}>
+                  <Button variant="outline" disabled={loading} className="h-auto w-full flex-col items-stretch whitespace-normal rounded-lg p-3 text-left" onClick={() => { setError(null); setResult(h); setText(h.text); }}>
                     <div className="flex items-center justify-between gap-2">
                       <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${levelStyle[h.level]}`}>{h.level} · {h.score}</span>
                       <span className="text-xs text-muted-foreground">{new Date(h.at).toLocaleString()}</span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{h.text}</p>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
