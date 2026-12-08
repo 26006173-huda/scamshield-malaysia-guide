@@ -147,11 +147,36 @@ function Index() {
       // Validate backend response.
       if (
         typeof data.score !== "number" ||
-        !["Low", "Medium", "High"].includes(data.verdict) ||
+        typeof data.verdict !== "string" ||
         !Array.isArray(data.reasons)
       ) {
         throw new Error("Invalid response received from scam checking server.");
       }
+
+      // Determine risk level badge from verdict text or score.
+      const upperVerdict = data.verdict.toUpperCase();
+      const riskLevel: RiskLevel = upperVerdict.includes("HIGH")
+        ? "High"
+        : upperVerdict.includes("MEDIUM")
+          ? "Medium"
+          : "Low";
+
+      // Convert backend response into ScanResult.
+      const r: ScanResult = {
+        id: crypto.randomUUID(),
+        at: Date.now(),
+        text: text.trim(),
+        score: data.score,
+        level: riskLevel,
+        verdict: data.verdict,
+        triggered: data.reasons.map(
+          (reason: string, index: number) => ({
+            id: String(index),
+            label: reason,
+            why: reason,
+          })
+        ),
+      };
 
       // Convert backend response into ScanResult.
       const r: ScanResult = {
