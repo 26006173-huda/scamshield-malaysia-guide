@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 import { checkMessage } from "@/lib/scam-api";
+import { fetchHello } from "@/lib/api";
 import type { RiskLevel, ScanResult } from "@/lib/scam-rules";
 import { addScan, readHistory, writeHistory } from "@/lib/scan-history";
 
@@ -95,6 +96,13 @@ function Index() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [hello, setHello] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    fetchHello()
+      .then((m) => setHello({ ok: true, text: m }))
+      .catch((e) => setHello({ ok: false, text: e instanceof Error ? e.message : "Backend unavailable." }));
+  }, []);
 
   useEffect(() => {
     try {
@@ -163,6 +171,9 @@ function Index() {
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
+          <section aria-label="Backend message" className={`rounded-2xl border p-4 text-sm ${hello?.ok === false ? "border-risk-high/30 bg-risk-high/10 text-risk-high" : "bg-card"}`}>
+            {hello === null ? "Connecting to backend…" : hello.text}
+          </section>
 
           {/* Message input */}
           <section className="rounded-2xl border bg-card p-6 shadow-soft">
