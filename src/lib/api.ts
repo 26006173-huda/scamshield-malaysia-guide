@@ -1,5 +1,5 @@
 // Change this to point the app at a different Java REST backend.
-export const API_BASE_URL = "https://mark-heather-reed-prisoner.trycloudflare.com";
+export const API_BASE_URL = "https://scam-checker-backend-be67.onrender.com";
 
 /** Fetches GET /api/hello; accepts JSON { message } or plain text. */
 export async function fetchHello(): Promise<string> {
