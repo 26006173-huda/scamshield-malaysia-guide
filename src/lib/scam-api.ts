@@ -1,6 +1,6 @@
 import type { ScanResult } from "./scam-rules";
 
-export const CHECK_URL = "https://tradition-believe-hear-remark.trycloudflare.com/check";
+export const CHECK_URL = "https://scamshield-malaysia-guide.onrender.com/check";
 
 export async function checkMessage(text: string): Promise<Omit<ScanResult, "id" | "at">> {
   let response: Response;

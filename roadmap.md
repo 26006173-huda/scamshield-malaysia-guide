@@ -7,5 +7,5 @@
 # Java backend connection
 - [x] Replace local checks with form-encoded POST requests and display the backend score, verdict, and reasons.
 - [x] Preserve local scan history and update the message privacy notice.
-- [ ] Test requests and verify the browser flow against the Java endpoint.
-- [ ] External Java backend must allow app origins (CORS); owner must update the running service.
+- [x] Test requests and verify the browser flow against the Java endpoint.
+- [ ] Redeploy `backend/ScamChecker.java` to Onrender so the current Lovable preview origin is allowed; the published app and local preview already work.

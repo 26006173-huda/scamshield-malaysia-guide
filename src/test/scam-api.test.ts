@@ -9,7 +9,7 @@ describe("Java backend checks", () => {
     vi.stubGlobal("fetch", fetchMock);
     const text = "  OTP & TAC=123 + café\nurgent  ";
     const result = await checkMessage(text);
-    expect(CHECK_URL).toBe("https://tradition-believe-hear-remark.trycloudflare.com/check");
+    expect(CHECK_URL).toBe("https://scamshield-malaysia-guide.onrender.com/check");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(CHECK_URL, expect.objectContaining({
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },

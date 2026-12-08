@@ -193,6 +193,8 @@ public class ScamChecker {
     static boolean isAllowedOrigin(String origin) {
         if (origin == null) return false;
         if (origin.equals("https://id-preview--e93872fc-bc55-4302-84be-2160572a6e71.lovable.app")
+                || origin.equals("https://e93872fc-bc55-4302-84be-2160572a6e71.lovableproject.com")
+                || origin.equals("https://scamshield-malaysia-guide.lovable.app")
                 || origin.equals("http://localhost:8080")) return true;
         String configured = System.getenv("SCAM_CHECKER_ALLOWED_ORIGINS");
         if (configured != null) {

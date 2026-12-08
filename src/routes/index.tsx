@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
+import { checkMessage } from "@/lib/scam-api";
 import type { RiskLevel, ScanResult } from "@/lib/scam-rules";
 import { addScan, readHistory, writeHistory } from "@/lib/scan-history";
 
@@ -39,9 +40,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const API_URL =
-  "https://tradition-believe-hear-remark.trycloudflare.com/check";
 
 const levelStyle: Record<RiskLevel, string> = {
   Low: "bg-risk-low/15 text-risk-low border-risk-low/30",
@@ -124,53 +122,13 @@ function Index() {
     setError(null);
 
     try {
-      // Send message to the Java backend.
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          message: text.trim(),
-        }).toString(),
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `Unable to check message. Server returned ${response.status}.`
-        );
-      }
-
-      // Read backend response.
-      const data = await response.json();
-
-      // Validate backend response.
-      if (
-        typeof data.score !== "number" ||
-        !["Low", "Medium", "High"].includes(data.verdict) ||
-        !Array.isArray(data.reasons)
-      ) {
-        throw new Error("Invalid response received from scam checking server.");
-      }
-
-      // Convert backend response into ScanResult.
+      const checked = await checkMessage(text);
       const r: ScanResult = {
         id: crypto.randomUUID(),
         at: Date.now(),
-        text: text.trim(),
-        score: data.score,
-        level: data.verdict as RiskLevel,
-        verdict: data.verdict,
-        triggered: data.reasons.map(
-          (reason: string, index: number) => ({
-            id: String(index),
-            label: reason,
-            why: reason,
-          })
-        ),
+        ...checked,
       };
 
-      // Display and save results.
       setResult(r);
       save(addScan(history, r));
     } catch (cause) {
