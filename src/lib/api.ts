@@ -14,7 +14,7 @@ export async function fetchHello(): Promise<string> {
   try {
     const data: unknown = JSON.parse(body);
     if (data && typeof data === "object" && typeof (data as Record<string, unknown>)["message"] === "string") {
-      return (data as Record<string, string>)["message"];
+      return (data as Record<string, string>)["message"] ?? "";
     }
     if (typeof data === "string") return data;
   } catch { /* plain text */ }
