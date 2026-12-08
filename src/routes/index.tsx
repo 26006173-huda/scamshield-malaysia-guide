@@ -41,7 +41,7 @@ export const Route = createFileRoute("/")({
 });
 
 const API_URL =
-  "https://tradition-believe-hear-remark.trycloudflare.com/check";
+  "https://scamshield-malaysia-guide.onrender.com/check";
 
 const levelStyle: Record<RiskLevel, string> = {
   Low: "bg-risk-low/15 text-risk-low border-risk-low/30",
